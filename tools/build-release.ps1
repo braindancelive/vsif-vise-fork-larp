@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
-$version = "0.1.25-native.3"
+$version = "0.1.25-native.4"
 $packageName = "VISF-Native-VISE-$version"
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo "dist" }
 if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo "target-release" }

@@ -39,9 +39,9 @@
     refuses the dummy bytes with zero hooks placed.
 14. Release assembly is checked to contain no packs, portraits, screenshots,
     legacy loaders, prebuilt third-party DLLs, installers, or game files.
-15. Auto Mode companion: offline C++ harness checks VISF's 48-byte automation
-    API v1, callback registration through the VISE host table, HUD hidden by
-    default, F1 toggling, tick/key handling, and clean unregister. Rust lease
+15. Auto Mode companion: offline C++ harness checks VISF's 56-byte automation
+    API v2, callback registration through the VISE host table, HUD hidden by
+    default, right-Ctrl toggling, tick/key handling, and clean unregister. Rust lease
     unit test verifies hidden/orbit overrides expire after 500 ms.
 
 ## Auto Mode runtime checklist
@@ -50,14 +50,16 @@
    does not disturb VISE Menu.
 2. Start a scene with authorized packs. Confirm it begins cycling after the
    configured `transition_ms` and stays within compatible packs/stages.
-3. Verify `F1` shows the panel; pressing `F1` again hides it. Confirm VISF's
+3. Confirm a new scene remains READY and does not advance by itself.
+   Press `\` to start. Verify right Ctrl shows the panel and hides it again. Confirm VISF's
    scene panel, prompts, and stage toasts are hidden while Auto Mode runs.
 4. Move the mouse and wheel; verify free orbit yaw/pitch/zoom.
-5. Press `P`: advancement stops while animation/camera continue. Press `P`:
-   advancement resumes with a fresh interval.
-6. Press `F5` while paused and running: exactly one stage advances.
+5. Press `\`: advancement pauses while animation/camera continue. Press `\`:
+   it resumes with a fresh interval.
+6. Press `;` and `'` while READY, paused, and running: exactly one compatible
+   scene/stage moves backward/forward.
 7. Press Backspace: scene exits immediately with outfits/camera restored.
-8. During another scene, open VISE Menu or the game pause menu: automatic
+8. During another scene, verify it is READY. Press `\` to start, then open VISE Menu or the game pause menu: automatic
    cycling stops. After resuming, it stays stopped until a new VISF scene.
 9. Disable/remove only `visf-automode.asi`: VISF's normal prompts/panel/camera
    must return within about half a second without restarting.

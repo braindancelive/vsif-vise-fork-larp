@@ -36,33 +36,36 @@ struct AutomationApi {
     uint32_t version;
     uint32_t(VISE_CALL *get_status)(AutomationStatus *);
     uint32_t(VISE_CALL *advance)();
+    uint32_t(VISE_CALL *retreat)();
     void(VISE_CALL *heartbeat)(uint32_t, uint32_t);
     void(VISE_CALL *clear_lease)();
     void(VISE_CALL *end_now)();
 };
 
-enum UiState : int { Waiting = 0, Running = 1, Paused = 2, Stopped = 3, Disabled = 4 };
+enum UiState : int { Waiting = 0, Ready = 1, Running = 2, Paused = 3, Stopped = 4, Disabled = 5 };
 
 std::atomic<bool> g_enabled{true};
 std::atomic<bool> g_show_ui{false};
-std::atomic<uint32_t> g_vk_pause{'P'};
-std::atomic<uint32_t> g_vk_skip{VK_F5};
-std::atomic<uint32_t> g_vk_ui{VK_F1};
+std::atomic<uint32_t> g_vk_prev{VK_OEM_1};
+std::atomic<uint32_t> g_vk_next{VK_OEM_7};
+std::atomic<uint32_t> g_vk_play{VK_OEM_5};
+std::atomic<uint32_t> g_vk_ui{VK_RCONTROL};
 std::atomic<uint32_t> g_vk_end{VK_BACK};
 std::atomic<uint32_t> g_transition_ms{8000};
 std::atomic<uint32_t> g_ui_state{Waiting};
 std::atomic<uint32_t> g_ui_pack{0}, g_ui_packs{0}, g_ui_stage{0}, g_ui_stages{0};
-std::atomic<bool> g_pending_pause{false}, g_pending_skip{false}, g_pending_end{false};
+std::atomic<bool> g_pending_play{false}, g_pending_prev{false}, g_pending_next{false}, g_pending_end{false};
 const vise_host_api_v1 *g_host = nullptr;
 vise_handle_t g_tick{}, g_key{}, g_hud{};
 const AutomationApi *g_api = nullptr;
 
-std::string g_path_cfg, g_pause_label = "P", g_skip_label = "F5", g_ui_label = "F1", g_end_label = "Backspace";
+std::string g_path_cfg, g_prev_label = ";", g_next_label = "'", g_play_label = "\\", g_ui_label = "RCtrl", g_end_label = "Backspace";
 uint64_t g_last_tick_ms = 0;
 uint64_t g_last_advance_ms = 0;
 uint64_t g_last_wait_log_ms = 0;
 uint64_t g_session = 0;
 bool g_session_active = false;
+bool g_engaged = false;
 bool g_paused = false;
 bool g_stopped = false;
 
@@ -102,6 +105,10 @@ uint32_t parse_vk(const std::string &raw, uint32_t fallback)
     if (up == "BACKSPACE") return VK_BACK;
     if (up == "PAUSE") return VK_PAUSE;
     if (up == "RIGHTBRACKET") return VK_OEM_6;
+    if (up == "SEMICOLON") return VK_OEM_1;
+    if (up == "APOSTROPHE") return VK_OEM_7;
+    if (up == "BACKSLASH") return VK_OEM_5;
+    if (up == "RCONTROL" || up == "RIGHTCTRL") return VK_RCONTROL;
     if (up.size() >= 2 && up[0] == 'F') {
         int n = 0;
         const auto result = std::from_chars(up.data() + 1, up.data() + up.size(), n);
@@ -115,6 +122,10 @@ std::string vk_label(uint32_t vk)
 {
     if (vk >= VK_F1 && vk <= VK_F12) return "F" + std::to_string(vk - VK_F1 + 1);
     if (vk == VK_BACK) return "Backspace";
+    if (vk == VK_OEM_1) return ";";
+    if (vk == VK_OEM_7) return "'";
+    if (vk == VK_OEM_5) return "\\";
+    if (vk == VK_RCONTROL) return "RCtrl";
     if (vk == VK_PAUSE) return "Pause";
     if (vk >= 'A' && vk <= 'Z') return std::string(1, static_cast<char>(vk));
     char b[8]{};
@@ -140,13 +151,15 @@ void load_config()
             int n = 8000;
             const auto result = std::from_chars(val.data(), val.data() + val.size(), n);
             if (result.ec == std::errc{}) g_transition_ms.store(std::clamp(n, 1500, 600000));
-        } else if (key == "pause_key") g_vk_pause.store(parse_vk(val, 'P'));
-        else if (key == "skip_key") g_vk_skip.store(parse_vk(val, VK_F5));
-        else if (key == "ui_key") g_vk_ui.store(parse_vk(val, VK_F1));
+        } else if (key == "prev_key") g_vk_prev.store(parse_vk(val, VK_OEM_1));
+        else if (key == "next_key") g_vk_next.store(parse_vk(val, VK_OEM_7));
+        else if (key == "play_key") g_vk_play.store(parse_vk(val, VK_OEM_5));
+        else if (key == "ui_key") g_vk_ui.store(parse_vk(val, VK_RCONTROL));
         else if (key == "end_key") g_vk_end.store(parse_vk(val, VK_BACK));
     }
-    g_pause_label = vk_label(g_vk_pause.load());
-    g_skip_label = vk_label(g_vk_skip.load());
+    g_prev_label = vk_label(g_vk_prev.load());
+    g_next_label = vk_label(g_vk_next.load());
+    g_play_label = vk_label(g_vk_play.load());
     g_ui_label = vk_label(g_vk_ui.load());
     g_end_label = vk_label(g_vk_end.load());
 }
@@ -167,8 +180,8 @@ const AutomationApi *resolve_api()
     const auto getter = reinterpret_cast<Getter>(GetProcAddress(module, "visf_get_automation_api_v1"));
     if (!getter) return nullptr;
     const AutomationApi *api = getter();
-    if (!api || api->size < sizeof(AutomationApi) || api->version != 1 || !api->get_status ||
-        !api->advance || !api->heartbeat || !api->clear_lease || !api->end_now)
+    if (!api || api->size < sizeof(AutomationApi) || api->version != 2 || !api->get_status ||
+        !api->advance || !api->retreat || !api->heartbeat || !api->clear_lease || !api->end_now)
         return nullptr;
     return api;
 }
@@ -178,10 +191,12 @@ void VISE_CALL on_key(void *, uint32_t vk, int32_t down, uint32_t modifiers)
     if (!down || (modifiers & VISE_KEY_MOD_REPEAT)) return;
     if (vk == g_vk_ui.load(std::memory_order_relaxed)) {
         g_show_ui.store(!g_show_ui.load(std::memory_order_relaxed), std::memory_order_relaxed);
-    } else if (vk == g_vk_pause.load(std::memory_order_relaxed)) {
-        g_pending_pause.store(true, std::memory_order_release);
-    } else if (vk == g_vk_skip.load(std::memory_order_relaxed)) {
-        g_pending_skip.store(true, std::memory_order_release);
+    } else if (vk == g_vk_play.load(std::memory_order_relaxed)) {
+        g_pending_play.store(true, std::memory_order_release);
+    } else if (vk == g_vk_prev.load(std::memory_order_relaxed)) {
+        g_pending_prev.store(true, std::memory_order_release);
+    } else if (vk == g_vk_next.load(std::memory_order_relaxed)) {
+        g_pending_next.store(true, std::memory_order_release);
     } else if (vk == g_vk_end.load(std::memory_order_relaxed)) {
         g_pending_end.store(true, std::memory_order_release);
     }
@@ -212,7 +227,7 @@ void VISE_CALL on_tick(void *, double)
         g_last_tick_ms = now;
         if (now - g_last_wait_log_ms >= 5000) {
             g_last_wait_log_ms = now;
-            log(VISE_LOG_WARN, "visf-automode: waiting for visf.asi automation API v1");
+            log(VISE_LOG_WARN, "visf-automode: waiting for visf.asi automation API v2");
         }
         return;
     }
@@ -224,14 +239,17 @@ void VISE_CALL on_tick(void *, double)
         }
         g_api->clear_lease();
         g_session_active = false;
+        g_engaged = false;
+        g_paused = false;
         g_stopped = false;
         s.scene_active = 0;
     }
 
     if (!s.scene_active) {
-        if (g_session_active) log(VISE_LOG_INFO, "visf-automode: VISF scene ended; Auto Mode stopped");
+        if (g_session_active) log(VISE_LOG_INFO, "visf-automode: VISF scene ended; Auto Mode ready for the next scene");
         g_api->clear_lease();
         g_session_active = false;
+        g_engaged = false;
         g_paused = false;
         g_stopped = false;
         publish_ui(Waiting, s);
@@ -242,11 +260,12 @@ void VISE_CALL on_tick(void *, double)
     if (!g_session_active || g_session != s.session) {
         g_session = s.session;
         g_session_active = true;
+        g_engaged = false;
         g_paused = false;
         g_stopped = false;
         g_last_advance_ms = now;
-        log(VISE_LOG_INFO, "visf-automode: attached to VISF scene " + std::to_string(s.session) +
-                               ", interval=" + std::to_string(g_transition_ms.load()) + "ms");
+        log(VISE_LOG_INFO, "visf-automode: ready in VISF scene " + std::to_string(s.session) +
+                               "; press " + g_play_label + " to start Auto Play");
     } else if (g_last_tick_ms && now - g_last_tick_ms > 700) {
         g_stopped = true;
         g_api->clear_lease();
@@ -265,28 +284,64 @@ void VISE_CALL on_tick(void *, double)
     }
     if (g_stopped) {
         g_api->clear_lease();
-        publish_ui(Stopped, s);
+        if (!g_pending_play.exchange(false, std::memory_order_acq_rel)) {
+            publish_ui(Stopped, s);
+            return;
+        }
+        g_stopped = false;
+        g_engaged = true;
+        g_paused = false;
+        g_last_advance_ms = now;
+        log(VISE_LOG_INFO, "visf-automode: restarted after interruption");
+    }
+
+    // \ is a single play/pause toggle. A fresh scene always starts Ready,
+    // never Playing. Paused Auto Mode keeps the camera/UI lease for inspection.
+    if (g_pending_play.exchange(false, std::memory_order_acq_rel)) {
+        if (!g_engaged) {
+            g_engaged = true;
+            g_paused = false;
+            g_last_advance_ms = now;
+            log(VISE_LOG_INFO, "visf-automode: Auto Play started");
+        } else if (g_paused) {
+            g_paused = false;
+            g_last_advance_ms = now;
+            log(VISE_LOG_INFO, "visf-automode: Auto Play resumed");
+        } else {
+            g_paused = true;
+            log(VISE_LOG_INFO, "visf-automode: Auto Play paused");
+        }
+    }
+
+    // Previous/next work whenever a usable VISF scene exists, even before
+    // Auto Play starts or while it is paused.
+    if (g_pending_prev.exchange(false, std::memory_order_acq_rel)) {
+        const uint32_t moved = g_api->retreat();
+        if (g_engaged) g_last_advance_ms = now;
+        log(VISE_LOG_INFO, std::string("visf-automode: previous scene") +
+                               (moved ? " advanced" : " had no previous stage"));
+    }
+    if (g_pending_next.exchange(false, std::memory_order_acq_rel)) {
+        const uint32_t moved = g_api->advance();
+        if (g_engaged) g_last_advance_ms = now;
+        log(VISE_LOG_INFO, std::string("visf-automode: next scene") +
+                               (moved ? " advanced" : " had no next stage"));
+    }
+
+    if (!g_engaged) {
+        g_api->clear_lease();
+        g_api->get_status(&s);
+        publish_ui(Ready, s);
         return;
     }
 
-    // Hold a renewable lease while Auto Mode owns the scene. If this process
-    // stops ticking, VISF restores prompts/panel and camera after 500 ms.
+    // Renewable lease: if this companion stops ticking, VISF restores normal
+    // prompts/panel and camera mode after 500 ms.
     g_api->heartbeat(1, 1);
 
-    if (g_pending_pause.exchange(false, std::memory_order_acq_rel)) {
-        g_paused = !g_paused;
-        if (!g_paused) g_last_advance_ms = now;
-        log(VISE_LOG_INFO, std::string("visf-automode: ") + (g_paused ? "paused" : "resumed"));
-    }
-    if (g_pending_skip.exchange(false, std::memory_order_acq_rel)) {
-        const uint32_t moved = g_api->advance();
-        g_last_advance_ms = now;
-        log(VISE_LOG_INFO, std::string("visf-automode: manual skip") + (moved ? " advanced" : " had no next stage"));
-    } else if (!g_paused && now - g_last_advance_ms >= g_transition_ms.load(std::memory_order_relaxed)) {
+    if (!g_paused && now - g_last_advance_ms >= g_transition_ms.load(std::memory_order_relaxed)) {
         g_api->advance();
         g_last_advance_ms = now;
-        // API switch changes Session; refresh counters for HUD immediately.
-        g_api->get_status(&s);
     }
     g_api->get_status(&s);
     publish_ui(g_paused ? Paused : Running, s);
@@ -304,6 +359,7 @@ void VISE_CALL on_hud(void *, const vise_draw_api_v1 *draw)
     draw->draw_rect_outline(draw->ctx, x, y, w, h, 0.35f, 0.58f, 0.95f, 0.9f, 8.0f, 1.5f);
     const char *state = "WAITING FOR VISF SCENE";
     switch (g_ui_state.load(std::memory_order_relaxed)) {
+    case Ready: state = "READY — PRESS PLAY TO START"; break;
     case Running: state = "RUNNING"; break;
     case Paused: state = "PAUSED"; break;
     case Stopped: state = "STOPPED — GAME INTERRUPTED"; break;
@@ -322,7 +378,7 @@ void VISE_CALL on_hud(void *, const vise_draw_api_v1 *draw)
                   g_ui_pack.load(), std::max(1u, g_ui_packs.load()), g_ui_stage.load(),
                   std::max(1u, g_ui_stages.load()), g_transition_ms.load() / 1000.0);
     text(x + 16, y + 66, metrics, 0.92f, 0.82f, 0.88f, 0.98f, 1.0f);
-    text(x + 16, y + 96, g_pause_label + " pause/resume   " + g_skip_label + " skip   " + g_end_label + " end   " +
+    text(x + 16, y + 96, g_play_label + " play/pause   " + g_prev_label + " previous   " + g_next_label + " next   " +
                               g_ui_label + " hide", 0.72f, 0.68f, 0.73f, 0.84f, 1.0f);
 }
 

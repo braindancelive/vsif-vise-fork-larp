@@ -3,6 +3,19 @@
 All changes specific to this native VISE adaptation are recorded here. The
 original fork history is preserved in `docs/UPSTREAM_PORT_CHANGES.md`.
 
+## 0.1.25-native.4 - 2026-12-25
+
+### Changed
+
+- Auto Mode no longer autostarts on scene entry. Every scene waits in READY.
+- `\` is the explicit play/start, pause, and resume toggle.
+- `;` selects the previous compatible scene/stage and `'` selects the next,
+  whether Auto Play is ready, paused, or running.
+- Removed the separate `F5` manual-skip-stage control.
+- Moved the hidden-by-default status-panel toggle from commonly used `F1` to
+  right Ctrl (`RCONTROL`). Backspace remains the end key.
+- Automation API v2 adds a bounded previous-stage action alongside next.
+
 ## 0.1.25-native.3 - 2026-12-25
 
 ### Added

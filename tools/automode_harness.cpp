@@ -46,6 +46,7 @@ struct Api {
     uint32_t size, version;
     uint32_t(VISE_CALL *status)(void *);
     uint32_t(VISE_CALL *advance)();
+    uint32_t(VISE_CALL *retreat)();
     void(VISE_CALL *heartbeat)(uint32_t, uint32_t);
     void(VISE_CALL *clear)();
     void(VISE_CALL *end)();
@@ -66,10 +67,11 @@ int main(int argc, char **argv)
     auto getter = export_at<Getter>(visf, "visf_get_automation_api_v1");
     if (!getter) return 4;
     const Api *a = getter();
-    if (!a || a->size != sizeof(Api) || a->version != 1 || !a->advance || !a->heartbeat || !a->clear || !a->end) return 5;
+    if (!a || a->size != sizeof(Api) || a->version != 2 || !a->advance || !a->retreat || !a->heartbeat || !a->clear || !a->end) return 5;
     a->heartbeat(1, 1);
     a->clear();
     if (a->advance() != 0) return 6;
+    if (a->retreat() != 0) return 6;
     a->end();
 
     HMODULE mod = LoadLibraryA(argv[2]);
@@ -93,9 +95,9 @@ int main(int argc, char **argv)
     hud_fn(hud_user, &draw);
     if (rects != 0 || texts != 0) return 10; // hidden unless requested
     tick_fn(tick_user, 1.0 / 60.0);
-    key_fn(key_user, 'P', 1, 0);
+    key_fn(key_user, VK_OEM_5, 1, 0);
     tick_fn(tick_user, 1.0 / 60.0);
-    key_fn(key_user, VK_F1, 1, 0);
+    key_fn(key_user, VK_RCONTROL, 1, 0);
     hud_fn(hud_user, &draw);
     if (rects != 1 || texts < 3) return 10;
     down(&host);

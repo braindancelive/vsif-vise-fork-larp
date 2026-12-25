@@ -9,8 +9,10 @@ enabled = 1
 transition_ms = 8000
 
 ; Keyboard codes accept single letters/digits, F1..F12, Backspace, Pause,
-; RightBracket, or numeric virtual-key values such as 0x50.
-pause_key = P
-skip_key = F5
-ui_key = F1
+; RightBracket, SEMICOLON, APOSTROPHE, BACKSLASH, RCONTROL, or values like 0xBA.
+; Auto Play never starts by itself. \ starts, pauses and resumes it.
+play_key = BACKSLASH
+prev_key = SEMICOLON
+next_key = APOSTROPHE
+ui_key = RCONTROL
 end_key = Backspace

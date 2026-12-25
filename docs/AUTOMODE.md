@@ -7,23 +7,25 @@ memory. VISE fault-isolates its tick, key, and HUD callbacks.
 
 ## Behaviour
 
-- When VISF starts a scene, Auto Mode attaches to that scene and advances one
+- Auto Mode **never starts by itself**. When VISF starts a scene it attaches in
+  `READY` state and changes nothing until the player explicitly starts it.
+- `\` starts Auto Play, pauses it, and resumes it. Once started, it advances one
   compatible stage across VISF's current anchor/mode after every configured
-  interval. VISF's own compatible-pack boundary logic performs the transition.
-- `P` pauses/resumes automatic advancement. The animation and free orbit camera
-  continue while automatic advancement is paused.
-- `F5` advances manually, including while auto-advance is paused, and resets the
-  interval timer.
+  interval; VISF's compatible-pack boundary logic performs the transition.
+- `;` steps to the previous compatible scene/stage and `'` steps to the next.
+  Both work before Auto Play starts and while it is paused or running. A manual
+  step while engaged resets the interval timer.
 - While attached, Auto Mode leases VISF's free **Scene Free Orbit** camera. Raw
   mouse movement and wheel zoom continue to use VISF's existing orbit camera.
 - VISF's scene panel, native scene prompts, and scene toasts are suppressed by
   a renewable lease. Auto Mode's own compact status panel is hidden by default
-  and `F1` toggles it.
+  and right Ctrl (`RCONTROL`) toggles it. Right Ctrl was chosen instead of a
+  commonly claimed F-key by other mods or launchers.
 - `Backspace` ends the scene immediately through VISF's normal `"user exit"`
   cleanup path.
 - Game pause, loss of game focus, VISE Menu opening, a gap in game ticks, or a
-  VISF scene ending stops automatic advancement. A later new VISF scene starts
-  Auto Mode again.
+  VISF scene ending stops automatic advancement. A later new VISF scene returns
+  to `READY` and waits for `\` again.
 - The companion can load before VISF: it waits for the `visf.asi` API export and
   retries without installing hooks or failing VISE startup.
 - If the companion stops ticking, crashes, or is unloaded, its 500 ms lease
@@ -39,19 +41,22 @@ mod's file.
 | --- | --- | --- |
 | `enabled` | `1` | `0` keeps the companion loaded but clears its lease and ignores scene control |
 | `transition_ms` | `8000` | Automatic transition interval in milliseconds, clamped to 1500–600000 |
-| `pause_key` | `P` | Pause/resume automatic advancement |
-| `skip_key` | `F5` | Manual next compatible stage |
-| `ui_key` | `F1` | Show/hide Auto Mode status panel |
+| `play_key` | `\` (`BACKSLASH`) | Start, pause and resume Auto Play |
+| `prev_key` | `;` (`SEMICOLON`) | Previous compatible scene/stage |
+| `next_key` | `'` (`APOSTROPHE`) | Next compatible scene/stage |
+| `ui_key` | right Ctrl (`RCONTROL`) | Show/hide Auto Mode status panel |
 | `end_key` | `Backspace` | End scene through VISF's user-exit cleanup |
 
 Key values accept a letter or digit, `F1`–`F12`, `Backspace`, `Pause`,
-`RightBracket`, or a numeric Windows virtual-key value such as `0x50`.
+`RightBracket`, `SEMICOLON`, `APOSTROPHE`, `BACKSLASH`, `RCONTROL`, or a numeric
+Windows virtual-key value such as `0xBA`.
 
 ## Status panel
 
-Hidden unless `F1` is pressed. It shows:
+Hidden unless right Ctrl is pressed. It shows:
 
 - `WAITING FOR VISF SCENE`
+- `READY — PRESS PLAY TO START`
 - `RUNNING`
 - `PAUSED`
 - `STOPPED — GAME INTERRUPTED`
@@ -67,8 +72,8 @@ native from the render callback.
   from VISF. The narrow automation API in VISF is passive unless leased.
 - Advancing follows VISF's existing stage/pack transitions; it does not invent
   new compatibility matching.
-- Stopping on interruption is one-way for that VISF session. Starting a new
-  VISF scene reattaches automatically.
+- Stopping on interruption is one-way for that VISF scene. A new scene returns
+  to `READY`; it does not start until `\` is pressed.
 - The companion currently uses keyboard controls. Controller bindings and a
   persisted UI preference are outside this MVP.
 - Pack selection starts from VISF's normal quick-start selection and advances

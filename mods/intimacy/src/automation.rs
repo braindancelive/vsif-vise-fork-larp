@@ -29,6 +29,7 @@ pub struct Api {
     pub version: u32,
     pub get_status: Option<unsafe extern "C" fn(*mut Status) -> u32>,
     pub advance: Option<unsafe extern "C" fn() -> u32>,
+    pub retreat: Option<unsafe extern "C" fn() -> u32>,
     pub heartbeat: Option<unsafe extern "C" fn(u32, u32)>,
     pub clear_lease: Option<unsafe extern "C" fn()>,
     pub end_now: Option<unsafe extern "C" fn()>,
@@ -79,7 +80,7 @@ unsafe extern "C" fn get_status(out: *mut Status) -> u32 {
     1
 }
 
-unsafe extern "C" fn advance() -> u32 {
+fn step(delta: isize) -> u32 {
     if !crate::is_scene_active() || !crate::is_enabled() {
         return 0;
     }
@@ -87,12 +88,20 @@ unsafe extern "C" fn advance() -> u32 {
         .lock()
         .map(|s| (s.pack_idx, s.stage_idx))
         .unwrap_or((usize::MAX, usize::MAX));
-    crate::switch_stage(1, false);
+    crate::switch_stage(delta, false);
     let after = crate::SESSION
         .lock()
         .map(|s| (s.pack_idx, s.stage_idx))
         .unwrap_or(before);
     u32::from(after != before)
+}
+
+unsafe extern "C" fn advance() -> u32 {
+    step(1)
+}
+
+unsafe extern "C" fn retreat() -> u32 {
+    step(-1)
 }
 
 unsafe extern "C" fn heartbeat(hide_ui: u32, force_orbit: u32) {
@@ -138,9 +147,10 @@ pub fn orbit_forced_at(now: u64) -> bool {
 
 static API: Api = Api {
     size: std::mem::size_of::<Api>() as u32,
-    version: 1,
+    version: 2,
     get_status: Some(get_status),
     advance: Some(advance),
+    retreat: Some(retreat),
     heartbeat: Some(heartbeat),
     clear_lease: Some(api_clear_lease),
     end_now: Some(end_now),
@@ -156,7 +166,7 @@ mod tests {
 
     #[test]
     fn lease_is_versioned_and_expires() {
-        assert_eq!(API.version, 1);
+        assert_eq!(API.version, 2);
         assert_eq!(API.size as usize, std::mem::size_of::<Api>());
         clear_lease();
         assert!(!ui_hidden_at(100));

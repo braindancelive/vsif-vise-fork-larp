@@ -1,4 +1,4 @@
-# VISF Native VISE 0.1.25-native.3
+# VISF Native VISE 0.1.25-native.4
 
 > **18+ only.** This mod contains explicit sexual content between fictional
 > adults and refuses characters the game marks as minors. Do not use it where
@@ -14,9 +14,10 @@ BBCVIHook, Custom Radio, its own XInput proxy, a replacement `xinput1_4.dll`,
 or a second DLL loader.
 
 The release also includes an optional, separately compiled VISE companion:
-`plugins\visf-automode.asi`. It provides timed compatible-animation cycling,
-pause/resume, manual skip, mouse orbit camera, a hidden-by-default `F1` panel,
-immediate Backspace exit, and automatic stop on interruption. See
+`plugins\visf-automode.asi`. It waits in READY on each scene; `\` starts/pauses/
+resumes timed compatible-animation cycling, `;`/`'` select previous/next, mouse
+moves the orbit camera, right Ctrl toggles its hidden-by-default panel, and
+Backspace exits immediately. See
 [`docs/AUTOMODE.md`](docs/AUTOMODE.md). Both `.asi` files belong in the active
 VISE `plugins` directory; neither replaces VISE or its XInput proxy.
 
@@ -88,8 +89,8 @@ In `<LARP>\logs\vise.log` (or the log path configured by VISE), look for:
 
 ```text
 loaded plugin 'visf.asi'
-VISF Native VISE 0.1.25-native.2: init (host ABI 1.10)
-VISF Native VISE 0.1.25-native.2: loaded dormant; no hooks placed
+VISF Native VISE 0.1.25-native.4: init (host ABI 1.10)
+VISF Native VISE 0.1.25-native.4: loaded dormant; no hooks placed
 ```
 
 The bundled fragment deliberately starts with `intimacy.enabled = 0`. Confirm
