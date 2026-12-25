@@ -1,0 +1,91 @@
+param(
+    [string]$OutputDirectory = "",
+    [string]$CargoTargetDirectory = "",
+    [string]$CargoHome = "",
+    [switch]$Offline
+)
+
+$ErrorActionPreference = "Stop"
+$repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
+$version = "0.1.25-native.1"
+$packageName = "VISF-Native-VISE-$version"
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo "dist" }
+if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo "target-release" }
+$OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
+$CargoTargetDirectory = [IO.Path]::GetFullPath($CargoTargetDirectory)
+New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+
+$env:CARGO_TARGET_DIR = $CargoTargetDirectory
+if ($CargoHome) { $env:CARGO_HOME = (Resolve-Path -LiteralPath $CargoHome).Path }
+$cargoFlags = "--release --locked"
+if ($Offline) { $cargoFlags += " --offline" }
+$vcvars = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+$hasVcvars = Test-Path -LiteralPath $vcvars
+
+function Invoke-Cargo([string]$arguments) {
+    $payload = Join-Path $repo "payload"
+    if ($hasVcvars) {
+        Push-Location -LiteralPath $payload
+        try {
+            cmd.exe /d /s /c "call `"$vcvars`" >nul && cargo $arguments"
+            if ($LASTEXITCODE -ne 0) { throw "cargo $arguments failed ($LASTEXITCODE)" }
+        } finally { Pop-Location }
+    } else {
+        Push-Location -LiteralPath $payload
+        try {
+            & cargo @($arguments -split " ")
+            if ($LASTEXITCODE -ne 0) { throw "cargo $arguments failed ($LASTEXITCODE)" }
+        } finally { Pop-Location }
+    }
+}
+
+Invoke-Cargo "test --lib $cargoFlags -- --test-threads=1"
+Invoke-Cargo "build $cargoFlags"
+$dll = Join-Path $CargoTargetDirectory "release\visf_payload.dll"
+if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) { throw "Build did not produce $dll" }
+
+$viseRoot = Join-Path $repo "reference\vise-0.9.10"
+if ($hasVcvars -and (Test-Path -LiteralPath (Join-Path $viseRoot "sdk\include\vise.h"))) {
+    $coreInc = Join-Path $viseRoot "core\include"
+    $sdkInc = Join-Path $viseRoot "sdk\include"
+    $abiExe = Join-Path $CargoTargetDirectory "abi-check.exe"
+    $harnessExe = Join-Path $CargoTargetDirectory "vise-handshake-harness.exe"
+    $abiObj = Join-Path $CargoTargetDirectory "abi-check.obj"
+    $harnessObj = Join-Path $CargoTargetDirectory "vise-handshake-harness.obj"
+    cmd.exe /d /s /c "call `"$vcvars`" >nul && cl /nologo /std:c++20 /EHsc /W4 /I `"$coreInc`" /I `"$sdkInc`" `"$repo\tools\check_vise_abi.cpp`" /Fe:`"$abiExe`" /Fo:`"$abiObj`""
+    if ($LASTEXITCODE -ne 0) { throw "VISE ABI guard build failed" }
+    & $abiExe
+    if ($LASTEXITCODE -ne 0) { throw "VISE ABI layout check failed" }
+    cmd.exe /d /s /c "call `"$vcvars`" >nul && cl /nologo /std:c++20 /EHsc /W4 /I `"$sdkInc`" `"$repo\tools\vise_handshake_harness.cpp`" /Fe:`"$harnessExe`" /Fo:`"$harnessObj`""
+    if ($LASTEXITCODE -ne 0) { throw "VISE handshake harness build failed" }
+    & $harnessExe $dll
+    if ($LASTEXITCODE -ne 0) { throw "VISE offline handshake failed" }
+}
+
+$stageRoot = Join-Path $OutputDirectory $packageName
+if (Test-Path -LiteralPath $stageRoot) {
+    $resolvedOut = (Resolve-Path -LiteralPath $OutputDirectory).Path.TrimEnd('\')
+    $resolvedStage = (Resolve-Path -LiteralPath $stageRoot).Path
+    if (-not $resolvedStage.StartsWith($resolvedOut + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to clear unexpected staging path: $resolvedStage"
+    }
+    Remove-Item -LiteralPath $resolvedStage -Recurse -Force
+}
+New-Item -ItemType Directory -Path (Join-Path $stageRoot "config") -Force | Out-Null
+Copy-Item -LiteralPath $dll -Destination (Join-Path $stageRoot "visf.asi")
+foreach ($name in @("README.md", "LICENSE", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-LICENSES.txt")) {
+    Copy-Item -LiteralPath (Join-Path $repo $name) -Destination (Join-Path $stageRoot $name)
+}
+Copy-Item -LiteralPath (Join-Path $repo "config\mods.ini.fragment") -Destination (Join-Path $stageRoot "config\mods.ini.fragment")
+
+$hashLines = foreach ($file in Get-ChildItem -LiteralPath $stageRoot -Recurse -File | Sort-Object FullName) {
+    $relative = $file.FullName.Substring($stageRoot.Length + 1).Replace('\', '/')
+    $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $relative"
+}
+Set-Content -LiteralPath (Join-Path $stageRoot "SHA256SUMS.txt") -Value $hashLines -Encoding ascii
+
+$zip = Join-Path $OutputDirectory "$packageName.zip"
+Compress-Archive -LiteralPath $stageRoot -DestinationPath $zip -CompressionLevel Optimal -Force
+Write-Host "Built $zip"
+Write-Host "Release files: visf.asi, README.md, LICENSE, CHANGELOG.md, notices/licenses, config fragment, checksums."

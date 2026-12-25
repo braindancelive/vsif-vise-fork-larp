@@ -1,0 +1,14 @@
+target/
+/target-*/
+/dist/
+/work/
+loader/Cargo.lock
+mods/intimacy/Cargo.lock
+/Cargo.lock
+*.pdb
+*.log
+*.bak
+*.tmp
+/mods.ini
+intimacy-keys.ini
+/strangers/

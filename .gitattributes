@@ -1,0 +1,4 @@
+# Some tests read the sources and expect LF line ends.
+* -text
+# Animation data.
+*.panim binary

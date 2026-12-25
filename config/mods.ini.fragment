@@ -1,0 +1,21 @@
+; VISF Native VISE 0.1.25-native.1 - settings fragment.
+; Do NOT extract this over an existing mods.ini.
+; Append missing intimacy.* keys to LARP\mods.ini, preserving every other mod.
+; The first occurrence of a key wins in the upstream parser: if a key already
+; exists, edit that line instead of adding a second one.
+; Pause > VISF Settings can change these after launch.
+
+intimacy.enabled = 1
+intimacy.pause_menu = 1
+intimacy.focus_prompts = 1
+intimacy.focus_direct = 1
+intimacy.flirt_hold = 1
+intimacy.street_follow = 1
+intimacy.scene_prompts = 1
+intimacy.scene_panel = 1
+intimacy.modal_names = 1
+intimacy.scene_refill = 1
+
+; The release intentionally contains no unlicensed Pester portraits.
+; Leave this off to use the game's stock pictures/icons.
+intimacy.pester_photos = 0
