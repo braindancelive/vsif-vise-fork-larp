@@ -1,4 +1,4 @@
-# VISF Native VISE 0.1.25-native.1
+# VISF Native VISE 0.1.25-native.2
 
 > **18+ only.** This mod contains explicit sexual content between fictional
 > adults and refuses characters the game marks as minors. Do not use it where
@@ -80,14 +80,20 @@ In `<LARP>\logs\vise.log` (or the log path configured by VISE), look for:
 
 ```text
 loaded plugin 'visf.asi'
-VISF Native VISE 0.1.25-native.1: init (host ABI 1.10)
-VISF Native VISE 0.1.25-native.1: ready; gameplay hooks N/N, settings=ready
+VISF Native VISE 0.1.25-native.2: init (host ABI 1.10)
+VISF Native VISE 0.1.25-native.2: loaded dormant; no hooks placed
 ```
+
+The bundled fragment deliberately starts with `intimacy.enabled = 0`. Confirm
+that VISE Menu and your phone tiles load unchanged, then set it to `1` and
+restart to activate VISF. When enabled, success reads `ready; gameplay hooks
+N/N, settings=ready`.
 
 Detailed native diagnostics are written to `<LARP>\logs\visf.log`, including:
 
 - `native VISE init target: build=1.0.2.1 ...`
 - `native VISE dependency discovery: ...`
+- `native VISE dormant: intimacy.enabled is off; zero hooks and zero UI hooks placed`
 - `native VISE gameplay initialization: entry_check=true, hooks=N/N...`
 - `native VISE UI registration: ...`
 - `native VISE phone bridge: ...`

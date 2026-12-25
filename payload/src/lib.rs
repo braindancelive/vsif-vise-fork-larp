@@ -93,6 +93,25 @@ pub(crate) fn initialize_for_vise(
              bbc_mod_init=absent"
         );
 
+        let env_enabled = std::env::var_os("BBC_MOD_INTIMACY").map(|v| {
+            let v = v.to_string_lossy();
+            v == "1" || v.eq_ignore_ascii_case("on") || v.eq_ignore_ascii_case("true")
+        });
+        let configured_enabled = env_enabled.unwrap_or_else(|| {
+            bbc_mods::switches::configured_bool("intimacy.enabled").unwrap_or(false)
+        });
+        if !configured_enabled {
+            tracing::info!(
+                "native VISE dormant: intimacy.enabled is off; zero hooks and zero UI hooks placed"
+            );
+            return Ok(native_vise::StartupReport {
+                total_hooks: 0,
+                placed_hooks: 0,
+                settings_ready: false,
+                dormant: true,
+            });
+        }
+
         let report = intimacy::install(base);
         tracing::info!(
             "native VISE gameplay initialization: entry_check={}, hooks={}/{}, enabled={}",
@@ -116,7 +135,7 @@ pub(crate) fn initialize_for_vise(
             ));
         }
 
-        let settings_ready = bbc_mods::pause_entries::install(base);
+        let settings_ready = bbc_mods::pause_entries::install_for_vise(base);
         if settings_ready {
             tracing::info!("native VISE UI registration: VISF native settings page installed");
         } else {
@@ -133,6 +152,7 @@ pub(crate) fn initialize_for_vise(
             total_hooks: report.total_hooks,
             placed_hooks: report.placed_hooks,
             settings_ready,
+            dormant: false,
         })
     })
 }

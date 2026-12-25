@@ -3,6 +3,29 @@
 All changes specific to this native VISE adaptation are recorded here. The
 original fork history is preserved in `docs/UPSTREAM_PORT_CHANGES.md`.
 
+## 0.1.25-native.2 - 2026-12-25
+
+### Fixed
+
+- Removed the Rust `OnceLock`/`catch_unwind` initialization-result wrapper that
+  deadlocked inside `visf.asi` before dependency discovery or hook installation.
+  VISE loads plugins synchronously on its core worker, so that deadlock stopped
+  the worker and left VISE Menu unavailable and later phone apps unregistered.
+- `vise_plugin_init` now calls the initialization body directly, exactly once,
+  as required by the VISE 0.9.10 lifecycle.
+- The plugin now stays completely dormant with zero gameplay and UI hooks when
+  `intimacy.enabled` is off (or `BBC_MOD_INTIMACY` is false). Native VISE cannot
+  be harmed by merely installing the plugin while it is disabled.
+- When enabled, native VISE always uses the checked pause-menu chaining path;
+  it no longer depends on a Vodka-era INI default.
+
+### Verification
+
+- Added `vise_valtarget_harness.cpp`, which reproduced the native.1 hang using
+  an allocated dummy image and then confirmed native.2 progresses through
+  dependency discovery and refuses hooks when dummy handler bytes do not match.
+- Existing unit, ABI, and offline handshake suites are rerun for this build.
+
 ## 0.1.25-native.1 - 2026-12-25
 
 ### Changed

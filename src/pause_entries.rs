@@ -1790,6 +1790,12 @@ pub fn install(base: usize) -> bool {
     true
 }
 
+/// Native VISE always shares the pause menu. Use the checked, chaining path
+/// regardless of the historical VODKA-only `intimacy.pause_menu` default.
+pub fn install_for_vise(base: usize) -> bool {
+    install_chained(base)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,11 +1,13 @@
-; VISF Native VISE 0.1.25-native.1 - settings fragment.
+; VISF Native VISE 0.1.25-native.2 - settings fragment.
 ; Do NOT extract this over an existing mods.ini.
 ; Append missing intimacy.* keys to LARP\mods.ini, preserving every other mod.
 ; The first occurrence of a key wins in the upstream parser: if a key already
 ; exists, edit that line instead of adding a second one.
 ; Pause > VISF Settings can change these after launch.
 
-intimacy.enabled = 1
+; Native VISE safety: start dormant. After confirming that VISE still opens,
+; change this to 1 and restart to activate VISF.
+intimacy.enabled = 0
 intimacy.pause_menu = 1
 intimacy.focus_prompts = 1
 intimacy.focus_direct = 1

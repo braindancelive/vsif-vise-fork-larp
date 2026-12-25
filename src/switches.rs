@@ -359,6 +359,12 @@ fn saved_value(key: &str) -> Option<bool> {
     saved_text(key).map(|v| v == "1" || v.eq_ignore_ascii_case("on") || v.eq_ignore_ascii_case("true"))
 }
 
+/// Read a boolean without registering a switch. Native hosts use this to stay
+/// completely dormant until VISF is explicitly enabled in mods.ini.
+pub fn configured_bool(key: &str) -> Option<bool> {
+    saved_value(key)
+}
+
 fn saved_text(key: &str) -> Option<String> {
     let bytes = std::fs::read(ini_path()?).ok()?;
     // Fork: a comment in another encoding or a mark at the start must not hide the keys.

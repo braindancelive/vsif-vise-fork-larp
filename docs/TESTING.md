@@ -31,7 +31,11 @@
 12. Offline C++ VISE 1.10 host harness loaded the compiled DLL and verified
     exports, metadata, null args, ABI-1.9 refusal, missing-target refusal,
     unsupported-build refusal, host log callback, and shutdown.
-13. Release assembly is checked to contain no packs, portraits, screenshots,
+13. The allocated dummy-target harness reproduced native.1 hanging before its
+    initialization closure. Native.2 completes dormant initialization with
+    status OK and zero hooks; enabled mode reaches handler verification and
+    refuses the dummy bytes with zero hooks placed.
+14. Release assembly is checked to contain no packs, portraits, screenshots,
     legacy loaders, prebuilt third-party DLLs, installers, or game files.
 
 No item in this section claims in-game execution.

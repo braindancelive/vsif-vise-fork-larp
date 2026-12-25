@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
-$version = "0.1.25-native.1"
+$version = "0.1.25-native.2"
 $packageName = "VISF-Native-VISE-$version"
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo "dist" }
 if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo "target-release" }
@@ -50,8 +50,10 @@ if ($hasVcvars -and (Test-Path -LiteralPath (Join-Path $viseRoot "sdk\include\vi
     $sdkInc = Join-Path $viseRoot "sdk\include"
     $abiExe = Join-Path $CargoTargetDirectory "abi-check.exe"
     $harnessExe = Join-Path $CargoTargetDirectory "vise-handshake-harness.exe"
+    $valHarnessExe = Join-Path $CargoTargetDirectory "vise-valtarget-harness.exe"
     $abiObj = Join-Path $CargoTargetDirectory "abi-check.obj"
     $harnessObj = Join-Path $CargoTargetDirectory "vise-handshake-harness.obj"
+    $valHarnessObj = Join-Path $CargoTargetDirectory "vise-valtarget-harness.obj"
     cmd.exe /d /s /c "call `"$vcvars`" >nul && cl /nologo /std:c++20 /EHsc /W4 /I `"$coreInc`" /I `"$sdkInc`" `"$repo\tools\check_vise_abi.cpp`" /Fe:`"$abiExe`" /Fo:`"$abiObj`""
     if ($LASTEXITCODE -ne 0) { throw "VISE ABI guard build failed" }
     & $abiExe
@@ -60,6 +62,12 @@ if ($hasVcvars -and (Test-Path -LiteralPath (Join-Path $viseRoot "sdk\include\vi
     if ($LASTEXITCODE -ne 0) { throw "VISE handshake harness build failed" }
     & $harnessExe $dll
     if ($LASTEXITCODE -ne 0) { throw "VISE offline handshake failed" }
+    cmd.exe /d /s /c "call `"$vcvars`" >nul && cl /nologo /std:c++20 /EHsc /W4 /I `"$sdkInc`" `"$repo\tools\vise_valtarget_harness.cpp`" /Fe:`"$valHarnessExe`" /Fo:`"$valHarnessObj`""
+    if ($LASTEXITCODE -ne 0) { throw "VISE valid-target harness build failed" }
+    & $valHarnessExe $dll dormant
+    if ($LASTEXITCODE -ne 0) { throw "VISE dormant initialization harness failed" }
+    & $valHarnessExe $dll enabled
+    if ($LASTEXITCODE -ne 0) { throw "VISE enabled refusal harness failed" }
 }
 
 $stageRoot = Join-Path $OutputDirectory $packageName

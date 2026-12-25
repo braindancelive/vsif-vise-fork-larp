@@ -6,8 +6,6 @@
 //! slots from inside `vise_plugin_init`.
 
 use std::ffi::{c_char, c_void};
-use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::OnceLock;
 
 use windows_sys::Win32::System::LibraryLoader::{
     GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_PIN, GetModuleHandleExW,
@@ -82,9 +80,8 @@ pub(crate) struct StartupReport {
     pub total_hooks: usize,
     pub placed_hooks: usize,
     pub settings_ready: bool,
+    pub dormant: bool,
 }
-
-static INIT_RESULT: OnceLock<Result<StartupReport, String>> = OnceLock::new();
 
 fn static_view(text: &'static str) -> ViseStrView {
     ViseStrView { data: text.as_ptr().cast::<c_char>(), len: text.len() }
@@ -182,12 +179,7 @@ fn validate_target(image: &ViseTargetImageInfo) -> Result<(usize, String), Strin
 pub(crate) fn run_initialization(
     install: impl FnOnce() -> Result<StartupReport, String>,
 ) -> Result<StartupReport, String> {
-    INIT_RESULT
-        .get_or_init(|| match catch_unwind(AssertUnwindSafe(install)) {
-            Ok(result) => result,
-            Err(_) => Err("VISF initialization panicked; native plugin disabled".to_owned()),
-        })
-        .clone()
+    install()
 }
 
 fn initialize_from_target(image: &ViseTargetImageInfo) -> Result<StartupReport, String> {
@@ -277,17 +269,29 @@ pub unsafe extern "C" fn vise_plugin_init(
 
     match result {
         Ok(report) => {
-            host_log(
-                host,
-                2,
-                &format!(
-                    "VISF Native VISE {PLUGIN_VERSION}: ready; gameplay hooks {}/{}, settings={}; \
-                     diagnostics: logs\\visf.log",
-                    report.placed_hooks,
-                    report.total_hooks,
-                    if report.settings_ready { "ready" } else { "unavailable" }
-                ),
-            );
+            if report.dormant {
+                host_log(
+                    host,
+                    2,
+                    &format!(
+                        "VISF Native VISE {PLUGIN_VERSION}: loaded dormant; no hooks placed. \
+                         Set intimacy.enabled = 1 in mods.ini and restart to activate. \
+                         Diagnostics: logs\\visf.log"
+                    ),
+                );
+            } else {
+                host_log(
+                    host,
+                    2,
+                    &format!(
+                        "VISF Native VISE {PLUGIN_VERSION}: ready; gameplay hooks {}/{}, \
+                         settings={}; diagnostics: logs\\visf.log",
+                        report.placed_hooks,
+                        report.total_hooks,
+                        if report.settings_ready { "ready" } else { "unavailable" }
+                    ),
+                );
+            }
             VISE_OK
         }
         Err(why) => {
@@ -373,14 +377,15 @@ mod tests {
     }
 
     #[test]
-    fn initialization_runs_once_and_keeps_failure() {
+    fn initialization_results_propagate() {
         let first = run_initialization(|| Ok(StartupReport {
             total_hooks: 45,
             placed_hooks: 45,
             settings_ready: true,
+            dormant: false,
         }));
         assert_eq!(first.unwrap().placed_hooks, 45);
         let second = run_initialization(|| Err("should not run twice".to_owned()));
-        assert_eq!(second.unwrap().placed_hooks, 45);
+        assert!(second.unwrap_err().contains("should not run twice"));
     }
 }
