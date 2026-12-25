@@ -57,6 +57,7 @@ fn wanted() -> bool {
     allowed()
         && crate::is_enabled()
         && crate::is_scene_active()
+        && !crate::automation::ui_hidden_at(crate::now_ms())
         && !crate::rva::is_game_paused()
         && !crate::scene_panel::covers(crate::now_ms())
 }

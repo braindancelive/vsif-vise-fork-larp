@@ -1,0 +1,16 @@
+; VISF Auto Mode companion configuration.
+; Defaults are sufficient; merge these keys into LARP\visf-automode.ini if desired.
+; Do not overwrite any other mod's configuration.
+
+enabled = 1
+
+; Time each compatible VISF stage stays active before automatic advancement.
+; Milliseconds, clamped to 1500..600000. Default: 8000 (8 seconds).
+transition_ms = 8000
+
+; Keyboard codes accept single letters/digits, F1..F12, Backspace, Pause,
+; RightBracket, or numeric virtual-key values such as 0x50.
+pause_key = P
+skip_key = F5
+ui_key = F1
+end_key = Backspace

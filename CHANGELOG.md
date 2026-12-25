@@ -3,6 +3,23 @@
 All changes specific to this native VISE adaptation are recorded here. The
 original fork history is preserved in `docs/UPSTREAM_PORT_CHANGES.md`.
 
+## 0.1.25-native.3 - 2026-12-25
+
+### Added
+
+- Separate `visf-automode.asi` VISE companion implementing Auto Mode MVP:
+  timed advancement across VISF-compatible stages/packs, configurable interval,
+  pause/resume, manual skip, leased free-orbit mouse camera, hidden-by-default
+  toggleable HUD, immediate Backspace exit, and stop on game interruption.
+- Versioned `visf_get_automation_api_v1` export in VISF. It reports scene state
+  and exposes bounded advance, heartbeat lease, end, and status actions.
+- Renewable 500 ms render lease: Auto Mode suppresses VISF scene prompts/panel/
+  toasts and forces orbit only while the companion keeps ticking. A companion
+  failure automatically restores normal VISF presentation.
+- `visf-automode.ini` fragment with interval and keyboard configuration.
+- Offline Auto Mode harness covering API size/version, callback registration,
+  hidden-by-default HUD, UI toggle, and unregister/shutdown.
+
 ## 0.1.25-native.2 - 2026-12-25
 
 ### Fixed

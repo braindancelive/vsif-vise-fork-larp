@@ -802,7 +802,7 @@ pub fn place_used(now: u64) {
 
 /// Once per frame from the mod's own tick, in and out of a scene.
 pub fn frame(now: u64, paused: bool, binds: &Bindings, fold_pressed: bool, target: Target) {
-    if !enabled() || !crate::is_scene_active() {
+    if !enabled() || crate::automation::ui_hidden_at(now) || !crate::is_scene_active() {
         if SINCE.swap(0, Ordering::AcqRel) != 0 {
             PLACE_UNTIL.store(0, Ordering::Relaxed);
         }

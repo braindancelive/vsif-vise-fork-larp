@@ -11,6 +11,11 @@ mod pause_menu_tests;
 pub(crate) mod larp_loader;
 mod native_vise;
 
+#[unsafe(no_mangle)]
+pub extern "C" fn visf_get_automation_api_v1() -> *const std::ffi::c_void {
+    intimacy::automation::api()
+}
+
 use std::fs::OpenOptions;
 use std::path::PathBuf;
 use std::sync::Once;

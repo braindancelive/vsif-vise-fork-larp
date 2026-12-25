@@ -1,4 +1,4 @@
-# VISF Native VISE 0.1.25-native.2
+# VISF Native VISE 0.1.25-native.3
 
 > **18+ only.** This mod contains explicit sexual content between fictional
 > adults and refuses characters the game marks as minors. Do not use it where
@@ -12,6 +12,13 @@ and native **VISE 0.9.10**.
 It is a normal VISE ABI-1.10 plugin. It does **not** need VODKA, BBC Mods,
 BBCVIHook, Custom Radio, its own XInput proxy, a replacement `xinput1_4.dll`,
 or a second DLL loader.
+
+The release also includes an optional, separately compiled VISE companion:
+`plugins\visf-automode.asi`. It provides timed compatible-animation cycling,
+pause/resume, manual skip, mouse orbit camera, a hidden-by-default `F1` panel,
+immediate Backspace exit, and automatic stop on interruption. See
+[`docs/AUTOMODE.md`](docs/AUTOMODE.md). Both `.asi` files belong in the active
+VISE `plugins` directory; neither replaces VISE or its XInput proxy.
 
 ## What is verified
 
@@ -39,10 +46,11 @@ actually owns your active `vise_core.dll`; never copy the files to two loaders.
 2. Remove or rename any earlier `visf.dll` and `bbc_mods.dll` VISF copies.
    Leave VISE's own `xinput1_4.dll`, `vise_core.dll`, `vise-luau.asi`, and all
    other mods alone.
-3. Copy **`plugins\visf.asi`** from the release ZIP to:
+3. Copy **`plugins\visf.asi`** and **`plugins\visf-automode.asi`** from the release ZIP to:
 
    ```text
    <LARP>\bin\plugins\visf.asi
+   <LARP>\bin\plugins\visf-automode.asi
    ```
 
 4. Merge keys from `config\mods.ini.fragment` into **`<LARP>\mods.ini`**.
@@ -130,6 +138,8 @@ this project.
   VISE 0.9.5 to 0.9.10 differences, failure analysis, modlist interactions.
 - [`docs/TESTING.md`](docs/TESTING.md) - completed checks and manual runtime
   checklist.
+- [`docs/AUTOMODE.md`](docs/AUTOMODE.md) - Auto Mode MVP controls, config,
+  safety lease, and limits.
 - [`docs/UPSTREAM_PORT_README.md`](docs/UPSTREAM_PORT_README.md) - preserved
   FrouDump port README for upstream context.
 - [`CREDITS.md`](CREDITS.md) - authors and asset provenance.

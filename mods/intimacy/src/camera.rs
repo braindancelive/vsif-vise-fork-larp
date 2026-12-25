@@ -739,6 +739,12 @@ pub fn cycle_mode() -> CamMode {
     next
 }
 
+/// Auto Mode companion lease: keep the mouse-driven free orbit camera active.
+pub fn force_orbit() {
+    ENABLED.store(true, Ordering::Relaxed);
+    MODE.store(CamMode::Orbit as u8, Ordering::Relaxed);
+}
+
 pub fn adjust_view(mode: CamMode, yaw: f32, pitch: f32, zoom: f32, mouse_x: f32, mouse_y: f32) {
     let input = [yaw, pitch, zoom, mouse_x, mouse_y];
     if input.iter().any(|v| !v.is_finite()) || input.iter().all(|v| *v == 0.0) {

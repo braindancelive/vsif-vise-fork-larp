@@ -4,6 +4,11 @@ VISF Native VISE is a modified version of FrouDump's VISF-VISE-Port 1.0.0,
 which is a fork of fxceless's VISF `v0.1.25-wip`. The project code is licensed
 under GPL-3.0-or-later; see `LICENSE` and `CREDITS.md`.
 
+`visf-automode.asi` is an original companion in this fork, compiled from
+`plugins/visf-automode/src/main.cpp` against the public MIT-licensed VISE SDK.
+It links only the Windows static C runtime and KERNEL32; VISE itself is not
+redistributed.
+
 Rust dependencies built into `visf.asi` are listed with their license texts in
 `THIRD-PARTY-LICENSES.txt`. The Rust standard library is MIT OR Apache-2.0.
 

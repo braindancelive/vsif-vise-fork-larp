@@ -2,6 +2,7 @@ target/
 /target-*/
 /dist/
 /work/
+/plugins/visf-automode/build/
 loader/Cargo.lock
 mods/intimacy/Cargo.lock
 /Cargo.lock

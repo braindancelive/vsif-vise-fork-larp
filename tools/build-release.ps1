@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
-$version = "0.1.25-native.2"
+$version = "0.1.25-native.3"
 $packageName = "VISF-Native-VISE-$version"
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo "dist" }
 if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo "target-release" }
@@ -43,6 +43,11 @@ Invoke-Cargo "test --lib $cargoFlags -- --test-threads=1"
 Invoke-Cargo "build $cargoFlags"
 $dll = Join-Path $CargoTargetDirectory "release\visf_payload.dll"
 if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) { throw "Build did not produce $dll" }
+$automodeBuild = Join-Path $repo "plugins\visf-automode\build.cmd"
+cmd.exe /d /s /c "call `"$automodeBuild`""
+if ($LASTEXITCODE -ne 0) { throw "Auto Mode companion build failed" }
+$automodeDll = Join-Path $repo "plugins\visf-automode\build\visf-automode.asi"
+if (-not (Test-Path -LiteralPath $automodeDll -PathType Leaf)) { throw "Auto Mode companion output is missing" }
 
 $viseRoot = Join-Path $repo "reference\vise-0.9.10"
 if ($hasVcvars -and (Test-Path -LiteralPath (Join-Path $viseRoot "sdk\include\vise.h"))) {
@@ -68,6 +73,14 @@ if ($hasVcvars -and (Test-Path -LiteralPath (Join-Path $viseRoot "sdk\include\vi
     if ($LASTEXITCODE -ne 0) { throw "VISE dormant initialization harness failed" }
     & $valHarnessExe $dll enabled
     if ($LASTEXITCODE -ne 0) { throw "VISE enabled refusal harness failed" }
+    $autoHarnessExe = Join-Path $CargoTargetDirectory "automode-harness.exe"
+    $autoHarnessObj = Join-Path $CargoTargetDirectory "automode-harness.obj"
+    $visfAsi = Join-Path $CargoTargetDirectory "release\visf.asi"
+    Copy-Item -LiteralPath $dll -Destination $visfAsi -Force
+    cmd.exe /d /s /c "call `"$vcvars`" >nul && cl /nologo /std:c++20 /EHsc /W4 /I `"$sdkInc`" `"$repo\tools\automode_harness.cpp`" /Fe:`"$autoHarnessExe`" /Fo:`"$autoHarnessObj`""
+    if ($LASTEXITCODE -ne 0) { throw "Auto Mode harness build failed" }
+    & $autoHarnessExe $visfAsi $automodeDll
+    if ($LASTEXITCODE -ne 0) { throw "Auto Mode offline contract failed" }
 }
 
 $stageRoot = Join-Path $OutputDirectory $packageName
@@ -79,14 +92,17 @@ if (Test-Path -LiteralPath $stageRoot) {
     }
     Remove-Item -LiteralPath $resolvedStage -Recurse -Force
 }
-New-Item -ItemType Directory -Path (Join-Path $stageRoot "config"), (Join-Path $stageRoot "plugins") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $stageRoot "config"), (Join-Path $stageRoot "plugins"), (Join-Path $stageRoot "docs") -Force | Out-Null
 # aVIary's GitHub-source importer guesses VISE plugins into {exe}/plugins
 # only when the .asi is under a plugins/ directory in the archive.
 Copy-Item -LiteralPath $dll -Destination (Join-Path $stageRoot "plugins\visf.asi")
+Copy-Item -LiteralPath $automodeDll -Destination (Join-Path $stageRoot "plugins\visf-automode.asi")
 foreach ($name in @("README.md", "LICENSE", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-LICENSES.txt")) {
     Copy-Item -LiteralPath (Join-Path $repo $name) -Destination (Join-Path $stageRoot $name)
 }
 Copy-Item -LiteralPath (Join-Path $repo "config\mods.ini.fragment") -Destination (Join-Path $stageRoot "config\mods.ini.fragment")
+Copy-Item -LiteralPath (Join-Path $repo "config\visf-automode.ini.fragment") -Destination (Join-Path $stageRoot "config\visf-automode.ini.fragment")
+Copy-Item -LiteralPath (Join-Path $repo "docs\AUTOMODE.md") -Destination (Join-Path $stageRoot "docs\AUTOMODE.md")
 
 $hashLines = foreach ($file in Get-ChildItem -LiteralPath $stageRoot -Recurse -File | Sort-Object FullName) {
     $relative = $file.FullName.Substring($stageRoot.Length + 1).Replace('\', '/')
@@ -98,4 +114,4 @@ Set-Content -LiteralPath (Join-Path $stageRoot "SHA256SUMS.txt") -Value $hashLin
 $zip = Join-Path $OutputDirectory "$packageName.zip"
 Compress-Archive -LiteralPath $stageRoot -DestinationPath $zip -CompressionLevel Optimal -Force
 Write-Host "Built $zip"
-Write-Host "Release files: plugins/visf.asi, README.md, LICENSE, CHANGELOG.md, notices/licenses, config fragment, checksums."
+Write-Host "Release files: plugins/visf.asi, plugins/visf-automode.asi, docs, config fragments, checksums."

@@ -24,10 +24,12 @@
     (FFI layout, host compatibility, target validation, one-time init). Upstream
     23 payload tests continue to pass. The one upstream `dead_code` warning for
     `pack.rs::BoneTrack::sample` remains.
-11. Intimacy module tests: 331 passed, 0 failed, 2 ignored by upstream design
+11. Intimacy module tests: 332 passed, 0 failed, 2 ignored by upstream design
     (one requires the Windows D3D11 software driver; one requires a local game
-    directory). Those two tests were not run because this task forbids game
-    access.
+    directory). The full run exposed an off-by-one in the new test's offline
+    clock; its production lease comparison was already correct and the fixed
+    lease test passes independently. Those two ignored tests were not run
+    because this task forbids game access.
 12. Offline C++ VISE 1.10 host harness loaded the compiled DLL and verified
     exports, metadata, null args, ABI-1.9 refusal, missing-target refusal,
     unsupported-build refusal, host log callback, and shutdown.
@@ -37,6 +39,28 @@
     refuses the dummy bytes with zero hooks placed.
 14. Release assembly is checked to contain no packs, portraits, screenshots,
     legacy loaders, prebuilt third-party DLLs, installers, or game files.
+15. Auto Mode companion: offline C++ harness checks VISF's 48-byte automation
+    API v1, callback registration through the VISE host table, HUD hidden by
+    default, F1 toggling, tick/key handling, and clean unregister. Rust lease
+    unit test verifies hidden/orbit overrides expire after 500 ms.
+
+## Auto Mode runtime checklist
+
+1. Start VISF disabled, then enabled; confirm the companion waits silently and
+   does not disturb VISE Menu.
+2. Start a scene with authorized packs. Confirm it begins cycling after the
+   configured `transition_ms` and stays within compatible packs/stages.
+3. Verify `F1` shows the panel; pressing `F1` again hides it. Confirm VISF's
+   scene panel, prompts, and stage toasts are hidden while Auto Mode runs.
+4. Move the mouse and wheel; verify free orbit yaw/pitch/zoom.
+5. Press `P`: advancement stops while animation/camera continue. Press `P`:
+   advancement resumes with a fresh interval.
+6. Press `F5` while paused and running: exactly one stage advances.
+7. Press Backspace: scene exits immediately with outfits/camera restored.
+8. During another scene, open VISE Menu or the game pause menu: automatic
+   cycling stops. After resuming, it stays stopped until a new VISF scene.
+9. Disable/remove only `visf-automode.asi`: VISF's normal prompts/panel/camera
+   must return within about half a second without restarting.
 
 No item in this section claims in-game execution.
 

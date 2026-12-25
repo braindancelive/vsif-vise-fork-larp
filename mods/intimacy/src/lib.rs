@@ -19,6 +19,7 @@
 mod adult;
 mod after_scene;
 mod audio;
+pub mod automation;
 mod bootycall;
 mod camera;
 mod car_rows;
@@ -194,6 +195,9 @@ const PLACE_ACTIONS: [keybinds::Action; 12] = {
 };
 
 fn scene_toast(title: &str, body: &str, duration_secs: f32) {
+    if automation::ui_hidden_at(now_ms()) {
+        return;
+    }
     if SCENE_TOASTS.load(Ordering::Relaxed) {
         undress::request_toast(title, body, duration_secs);
     }
@@ -257,6 +261,7 @@ enum OutfitChoice {
 }
 
 static SCENE_ACTIVE: AtomicBool = AtomicBool::new(false);
+static SCENE_GENERATION: AtomicU64 = AtomicU64::new(0);
 /// Post-press delay after tapping the End Scene combination before stopping the animation.
 const USER_EXIT_DELAY_MS: u64 = 500;
 static PENDING_USER_EXIT_AT_MS: AtomicU64 = AtomicU64::new(0);
@@ -296,6 +301,10 @@ pub(crate) fn is_enabled() -> bool {
 
 pub(crate) fn is_scene_active() -> bool {
     SCENE_ACTIVE.load(Ordering::Acquire)
+}
+
+pub(crate) fn scene_generation() -> u64 {
+    SCENE_GENERATION.load(Ordering::Acquire)
 }
 
 pub(crate) fn is_kbm_input_active() -> bool {
@@ -943,6 +952,7 @@ fn start_scene(
     }
     LAST_THRUST_RUMBLE_MS.store(0, Ordering::Release);
     SCENE_ACTIVE.store(true, Ordering::Release);
+    SCENE_GENERATION.fetch_add(1, Ordering::AcqRel);
     if let Ok(mut s) = SESSION.lock() {
         *s = SceneSession {
             active: true,
@@ -1206,6 +1216,7 @@ fn switch_stage(delta: isize, whole_pack: bool) {
 
 fn stop_scene(reason: &str) {
     SCENE_ACTIVE.store(false, Ordering::Release);
+    automation::clear_lease();
     stick_look::scene_over();
     PENDING_USER_EXIT_AT_MS.store(0, Ordering::Release);
     if let Ok(mut imp) = PELVIS_IMPACT.lock() {
@@ -1384,6 +1395,9 @@ fn tick_frame() {
         let Ok(s) = SESSION.lock() else { return };
         (s.active, s.speed, s.actor0, s.actor1)
     };
+    if active && automation::orbit_forced_at(now) {
+        camera::force_orbit();
+    }
     if active {
         if !is_ped_live(actor0) || !is_ped_live(actor1) {
             stop_scene("actor despawned");
