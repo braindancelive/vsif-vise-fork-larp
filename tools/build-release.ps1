@@ -71,8 +71,10 @@ if (Test-Path -LiteralPath $stageRoot) {
     }
     Remove-Item -LiteralPath $resolvedStage -Recurse -Force
 }
-New-Item -ItemType Directory -Path (Join-Path $stageRoot "config") -Force | Out-Null
-Copy-Item -LiteralPath $dll -Destination (Join-Path $stageRoot "visf.asi")
+New-Item -ItemType Directory -Path (Join-Path $stageRoot "config"), (Join-Path $stageRoot "plugins") -Force | Out-Null
+# aVIary's GitHub-source importer guesses VISE plugins into {exe}/plugins
+# only when the .asi is under a plugins/ directory in the archive.
+Copy-Item -LiteralPath $dll -Destination (Join-Path $stageRoot "plugins\visf.asi")
 foreach ($name in @("README.md", "LICENSE", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-LICENSES.txt")) {
     Copy-Item -LiteralPath (Join-Path $repo $name) -Destination (Join-Path $stageRoot $name)
 }
@@ -88,4 +90,4 @@ Set-Content -LiteralPath (Join-Path $stageRoot "SHA256SUMS.txt") -Value $hashLin
 $zip = Join-Path $OutputDirectory "$packageName.zip"
 Compress-Archive -LiteralPath $stageRoot -DestinationPath $zip -CompressionLevel Optimal -Force
 Write-Host "Built $zip"
-Write-Host "Release files: visf.asi, README.md, LICENSE, CHANGELOG.md, notices/licenses, config fragment, checksums."
+Write-Host "Release files: plugins/visf.asi, README.md, LICENSE, CHANGELOG.md, notices/licenses, config fragment, checksums."

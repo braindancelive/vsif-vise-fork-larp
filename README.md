@@ -39,7 +39,7 @@ actually owns your active `vise_core.dll`; never copy the files to two loaders.
 2. Remove or rename any earlier `visf.dll` and `bbc_mods.dll` VISF copies.
    Leave VISE's own `xinput1_4.dll`, `vise_core.dll`, `vise-luau.asi`, and all
    other mods alone.
-3. Copy **`visf.asi`** from the release ZIP to:
+3. Copy **`plugins\visf.asi`** from the release ZIP to:
 
    ```text
    <LARP>\bin\plugins\visf.asi
@@ -64,6 +64,15 @@ To supply authorized animation packs yourself, place their folders at:
 ```
 
 All packs found there are loaded. Do not place game files in `packs`.
+
+The ZIP keeps `visf.asi` under `plugins\` specifically so aVIary's
+**Settings > Sources > GitHub repository** importer guesses a VISE plugin
+destination (`{exe}/plugins/visf.asi`) instead of putting it in the build's
+generic `mods` folder. aVIary does
+not merge the bundled `config\mods.ini.fragment`; add those keys to `mods.ini`
+yourself. The curated official aVIary registry can describe merge-only `ini`
+keys and workspace `{mods}/intimacy/packs` precisely after review, whereas an
+unchecked GitHub source cannot.
 
 ## Expected diagnostics
 
