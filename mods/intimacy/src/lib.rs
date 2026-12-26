@@ -107,6 +107,11 @@ use crate::rva::{
 
 static START_INSTANT: OnceLock<Instant> = OnceLock::new();
 static ENABLED: AtomicBool = AtomicBool::new(false);
+    
+static QUIET_HUD: AtomicBool = AtomicBool::new(false);
+fn quiet_hud() -> bool {
+    QUIET_HUD.load(Ordering::Acquire)
+}
 static AUTO_UNDRESS: AtomicBool = AtomicBool::new(true);
 static SCENE_TOASTS: AtomicBool = AtomicBool::new(true);
 const HAPTICS_NAMES: &[&str] = &["Off", "Subtle", "Medium", "Strong"];
@@ -1457,6 +1462,15 @@ fn tick_frame() {
     }
 
     let kb_any = foreground && keys.any_keyboard_key_held();
+    // Pause/Break (VK_PAUSE). Backslash belongs to Auto Mode.
+    static HAD_FOCUS: AtomicBool = AtomicBool::new(false);
+    let was_focused = HAD_FOCUS.swap(foreground, Ordering::Relaxed);
+    if foreground && was_focused && !active && !game_paused
+        && !native_ui::is_modal_open() && keys.pressed(0x13) {
+        let muted = !QUIET_HUD.fetch_xor(true, Ordering::AcqRel);
+        undress::show_hud_status(muted);
+        tracing::info!("VISF quiet HUD = {muted}");
+    }
     let stamp = now.max(1);
     if kb_any {
         LAST_KB_KEY_MS.store(stamp, Ordering::Relaxed);

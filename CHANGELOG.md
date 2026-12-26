@@ -3,6 +3,11 @@
 All changes specific to this native VISE adaptation are recorded here. The
 original fork history is preserved in `docs/UPSTREAM_PORT_CHANGES.md`.
 
+## 0.1.25-native.5 - 2026-12-26
+
+- Press Pause/Break outside scenes to toggle VISF prompts, scene panel and feed notifications. A two-second confirmation shows whether the HUD is on or off.
+- Backslash remains available for Auto Mode. Existing settings need no changes.
+
 ## 0.1.25-native.4 - 2026-12-25
 
 ### Changed

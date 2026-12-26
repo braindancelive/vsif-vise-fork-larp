@@ -138,7 +138,7 @@ fn live(now: u64) -> bool {
 }
 
 pub fn ui_hidden_at(now: u64) -> bool {
-    live(now) && LEASE_FLAGS.load(Ordering::Acquire) & HIDE_UI != 0
+    crate::quiet_hud() || (live(now) && LEASE_FLAGS.load(Ordering::Acquire) & HIDE_UI != 0)
 }
 
 pub fn orbit_forced_at(now: u64) -> bool {

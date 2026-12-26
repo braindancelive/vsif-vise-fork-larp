@@ -1,6 +1,6 @@
 @echo off
 setlocal
-call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul
+if defined VISF_VCVARS (call "%VISF_VCVARS%" >nul) else call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul
 if not defined VISE_SDK_INCLUDE set "VISE_SDK_INCLUDE=%~dp0..\..\reference\vise-0.9.10\sdk\include"
 cd /d "%~dp0"
 if not exist build mkdir build

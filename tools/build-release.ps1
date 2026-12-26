@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
-$version = "0.1.25-native.4"
+$version = "0.1.25-native.5"
 $packageName = "VISF-Native-VISE-$version"
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo "dist" }
 if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo "target-release" }
@@ -20,6 +20,7 @@ if ($CargoHome) { $env:CARGO_HOME = (Resolve-Path -LiteralPath $CargoHome).Path 
 $cargoFlags = "--release --locked"
 if ($Offline) { $cargoFlags += " --offline" }
 $vcvars = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+if ($env:VISF_VCVARS) { $vcvars = $env:VISF_VCVARS }
 $hasVcvars = Test-Path -LiteralPath $vcvars
 
 function Invoke-Cargo([string]$arguments) {

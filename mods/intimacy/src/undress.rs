@@ -65,6 +65,19 @@ pub static ORIG_DESTROY_VEHICLE: AtomicUsize = AtomicUsize::new(0);
 pub static ORIG_REQ_APPLY: AtomicUsize = AtomicUsize::new(0);
 pub static ORIG_APPLY_OUTFIT: AtomicUsize = AtomicUsize::new(0);
 static HAS_WORK: AtomicBool = AtomicBool::new(false);
+    
+static STATUS_UNTIL: AtomicU64 = AtomicU64::new(0);
+pub(crate) fn show_hud_status(muted: bool) {
+    let Ok(mut st) = STATE.lock() else { return };
+    st.toasts.clear();
+    st.toasts.push_back(ToastMsg {
+        hud_status: true,
+        title: CString::new("VISF").unwrap(),
+        body: CString::new(if muted { "VISF HUD: Off" } else { "VISF HUD: On" }).unwrap(),
+        duration: 2.0,
+    });
+    HAS_WORK.store(true, Ordering::Release);
+}
 static PRELOAD_PED: AtomicUsize = AtomicUsize::new(0);
 static PRELOAD_STAGE_PACK: AtomicBool = AtomicBool::new(false);
 static PRELOAD_MALE_PED: AtomicUsize = AtomicUsize::new(0);
@@ -790,6 +803,7 @@ struct LockedActor {
 }
 
 struct ToastMsg {
+    hud_status: bool,
     title: CString,
     body: CString,
     duration: f32,
@@ -1748,9 +1762,10 @@ pub fn request_toast(title: &str, body: &str, duration_secs: f32) {
     let Ok(t) = CString::new(title.replace('\0', "")) else { return };
     let Ok(b) = CString::new(body.replace('\0', "")) else { return };
     let Ok(mut st) = STATE.lock() else { return };
-    // Keep only the newest pending VISF notification. Modal choices have their own queue.
+    if crate::quiet_hud() || st.toasts.iter().any(|m| m.hud_status)
+        || crate::now_ms() < STATUS_UNTIL.load(Ordering::Acquire) { return; }
     st.toasts.clear();
-    st.toasts.push_back(ToastMsg { title: t, body: b, duration: duration_secs });
+    st.toasts.push_back(ToastMsg { hud_status: false, title: t, body: b, duration: duration_secs });
     HAS_WORK.store(true, Ordering::Release);
 }
 
@@ -2624,6 +2639,11 @@ fn pump_one_locked(now_ms: u64, allow_entity_cmds: bool) {
 
     // 2) Drain queued the Xbox title native Type 1 feed toasts and Channel 7 native modal choice dialogs.
     for msg in toasts {
+        if msg.hud_status {
+            STATUS_UNTIL.store(now_ms.saturating_add(2000), Ordering::Release);
+        } else if crate::quiet_hud() || now_ms < STATUS_UNTIL.load(Ordering::Acquire) {
+            continue;
+        }
         // Only cancel our own previous Type 1 toast while it could still be live.
         static LAST_TOAST: std::sync::Mutex<Option<(u32, u64)>> = std::sync::Mutex::new(None);
         let last = LAST_TOAST.lock().unwrap_or_else(|e| e.into_inner()).take();

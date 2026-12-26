@@ -1,6 +1,6 @@
 [package]
 name = "visf-payload"
-version = "0.1.25-native.4"
+version = "0.1.25-native.5"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Native VISE plugin build of VISF (VI Sex Framework - WIP) + Mod Settings"

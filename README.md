@@ -1,4 +1,4 @@
-# VISF Native VISE 0.1.25-native.4
+# VISF Native VISE 0.1.25-native.5
 
 > **18+ only.** This mod contains explicit sexual content between fictional
 > adults and refuses characters the game marks as minors. Do not use it where
@@ -89,8 +89,8 @@ In `<LARP>\logs\vise.log` (or the log path configured by VISE), look for:
 
 ```text
 loaded plugin 'visf.asi'
-VISF Native VISE 0.1.25-native.4: init (host ABI 1.10)
-VISF Native VISE 0.1.25-native.4: loaded dormant; no hooks placed
+VISF Native VISE 0.1.25-native.5: init (host ABI 1.10)
+VISF Native VISE 0.1.25-native.5: loaded dormant; no hooks placed
 ```
 
 The bundled fragment deliberately starts with `intimacy.enabled = 0`. Confirm
@@ -146,12 +146,17 @@ this project.
 - [`CREDITS.md`](CREDITS.md) - authors and asset provenance.
 - [`CHANGELOG.md`](CHANGELOG.md) - native adaptation changes.
 
+## Quiet HUD
+
+Press **Pause/Break** outside scenes while gameplay is active to hide or restore VISF prompts, the scene panel and feed notifications. A two-second confirmation shows the new state. HUD visibility resets on restart. Auto Mode keeps its own controls, including backslash for playback. Gameplay and job timers continue while muted.
+
 ## Source build
 
 On Windows with Rust MSVC and Visual Studio Build Tools:
 
 ```powershell
-.\.\tools\build-release.ps1
+git clone --depth 1 --branch v0.9.10 https://github.com/letilav0/VISE.git reference/vise-0.9.10
+.\tools\build-release.ps1
 ```
 
 The script compiles offline only when crates are already cached/vendored;

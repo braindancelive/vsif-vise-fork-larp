@@ -705,6 +705,7 @@ unsafe fn set_type(prompt: usize, t: u32, on: bool) {
 }
 
 fn apply_slot(base: usize, slot: &mut PromptSlot, text: Option<&str>) {
+    let text = if crate::quiet_hud() { None } else { text };
     if slot.ptr == 0 {
         return;
     }
@@ -1361,6 +1362,7 @@ pub fn why_hidden(why: u8) -> &'static str {
 /// Fork 5 registered its row with another control and set the flags and its own control afterwards; it only
 /// showed once the lock-on was over. In the two mods whose rows do show, all of it is set before.
 pub fn set_focus_prompts(want: [Option<(&str, u32)>; 3]) -> Option<[Row; 3]> {
+    let want = if crate::quiet_hud() { [None; 3] } else { want };
     const NONE: Row = Row { on: false, why: 0xFF, flags: 0, control: 0, types: 0, place: SORT_ORDER_UNSET };
     let base = BASE.load(Ordering::Acquire);
     if base == 0 {
