@@ -1,0 +1,51 @@
+name: Verify pack importer and update native.5 notes
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pack-import.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.repository == 'braindancelive/vsif-vise-fork-larp'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'pack-tests'
+          $src = "$base\release\intimacy\packs"
+          $dst = "$base\mods\intimacy\packs"
+          New-Item -ItemType Directory -Force -Path "$base\bin\plugins","$src\good","$src\bad","$src\missing","$src\broken" | Out-Null
+          New-Item -ItemType File -Path "$base\bin\plugins\visf.asi" | Out-Null
+          $json = '{"stages":[{"file":"sample.panim"}]}'
+          foreach ($n in 'good','broken','missing') { Set-Content "$src\$n\pack.json" $json -Encoding ascii }
+          Set-Content "$src\bad\pack.json" ($json.Replace('sample','../good/sample')) -Encoding ascii
+          Set-Content "$src\broken\sample.panim" 'invalid' -Encoding ascii
+          Set-Content "$src\good\sample.panim" ('PANM' + ('0' * 40)) -Encoding ascii
+          Set-Content "$src\good\ignored.dll" 'ignored'
+          ./tools/Import-VISFPacks.ps1 $base $base
+          if (!(Test-Path "$dst\good\sample.panim") -or @(Get-ChildItem $dst).Count -ne 1 -or @(Get-ChildItem "$dst\good").Count -ne 2) { throw 'Import check failed' }
+          Set-Content "$dst\good\sample.panim" 'keep'
+          ./tools/Import-VISFPacks.ps1 $base $src
+          if ((Get-Content "$dst\good\sample.panim") -ne 'keep') { throw 'Overwrite' }
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v0.1.25-native.5'
+          $body = gh release view $tag --json body --jq .body | Out-String
+          if ($LASTEXITCODE -ne 0 -or !$body.Trim()) { throw 'Cannot read existing notes' }
+          if ($body.Contains('Import-VISFPacks.ps1')) { exit 0 }
+          $notice = @'
+          > [!IMPORTANT]
+          > **Animation packs are required for scenes and are not included.**
+          > Already have working packs? Keep them. For a fresh install, use packs you have permission to use.
+          > [Download the Windows pack importer](https://raw.githubusercontent.com/braindancelive/vsif-vise-fork-larp/main/tools/Import-VISFPacks.ps1) (save as `Import-VISFPacks.ps1`).
+          > Close the game, right-click the script and choose **Run with PowerShell**. Select your LARP folder, then an extracted VISF distribution, old installation or packs folder.
+          > It copies standard packs into `<LARP>\mods\intimacy\packs`, skips existing folders and leaves the originals in place. It does not download assets. Nested or unusual filenames may require manual installation.
+          '@
+          Set-Content notes.md ($notice + [Environment]::NewLine + [Environment]::NewLine + $body) -Encoding utf8
+          gh release edit $tag --notes-file notes.md

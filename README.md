@@ -4,6 +4,13 @@
 > adults and refuses characters the game marks as minors. Do not use it where
 > such content is unlawful or unwelcome.
 
+> [!IMPORTANT]
+> **Animation packs are required for scenes and are not included.**
+> Already have working packs? Keep them. For a fresh install, use packs you have permission to use.
+> [Download the Windows pack importer](https://raw.githubusercontent.com/braindancelive/vsif-vise-fork-larp/main/tools/Import-VISFPacks.ps1) (save as `Import-VISFPacks.ps1`).
+> Close the game, right-click the script and choose **Run with PowerShell**. Select your LARP folder, then an extracted VISF distribution, old installation or packs folder.
+> It copies standard packs into `<LARP>\mods\intimacy\packs`, skips existing folders and leaves the originals in place. It does not download assets. Nested or unusual filenames may require manual installation.
+
 This is the privately adapted native VISE build of **VISF**, based on
 FrouDump **VISF-VISE-Port 1.0.0** (`af871cb1`) and fxceless **VISF
 v0.1.25-wip** (`0cc2b84e`). It targets GTA VI **1.0.2.1**, LARP/LarpMoreBetter,
